@@ -1,0 +1,297 @@
+/**
+ * PRISMA SCHEMA - Definición del Modelo de Datos
+ * 
+ * PROPÓSITO:
+ * - Definir estructura de la base de datos
+ * - Generar cliente TypeScript type-safe
+ * - Manejar migraciones automáticamente
+ * - Establecer relaciones entre entidades
+ * 
+ * VENTAJAS DE PRISMA:
+ * - Type safety end-to-end
+ * - Auto-completion en queries
+ * - Migraciones automáticas
+ * - Introspección de BD existentes
+ * - Múltiples bases de datos soportadas
+ * 
+ * CONCEPTOS CLAVE:
+ * - Models: Entidades de negocio
+ * - Relations: Relaciones entre entidades
+ * - Attributes: Configuración de campos
+ * - Generators: Herramientas que usan el schema
+ */
+
+/**
+ * GENERATOR - Configuración del Cliente Prisma
+ * 
+ * provider: Tipo de cliente a generar
+ * - "prisma-client-js": Cliente JavaScript/TypeScript
+ * - Otros: prisma-client-py, prisma-client-go
+ * 
+ * output: Ubicación del cliente generado
+ * - Default: node_modules/@prisma/client
+ * - Custom: Para monorepos o estructuras específicas
+ * - Permite importar desde ruta personalizada
+ */
+generator client {
+  provider = "prisma-client-js"
+}
+
+/**
+ * DATASOURCE - Configuración de Base de Datos
+ * 
+ * provider: Tipo de base de datos
+ * - "mysql": MySQL/MariaDB
+ * - "postgresql": PostgreSQL
+ * - "sqlite": SQLite
+ * - "sqlserver": SQL Server
+ * - "mongodb": MongoDB (Preview)
+ * 
+ * url: String de conexión
+ * - Formato: protocol://user:password@host:port/database
+ * - env("VAR"): Lee de variable de entorno
+ * - Permite diferentes URLs por ambiente
+ */
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+/**
+ * MODEL USER - Usuarios del Sistema
+ * 
+ * PROPÓSITO:
+ * - Sincronizar usuarios de Clerk con BD local
+ * - Almacenar información adicional de usuarios
+ * - Relacionar usuarios con sus órdenes
+ * 
+ * PATRÓN: User Synchronization
+ * - Clerk maneja autenticación
+ * - BD local almacena datos de negocio
+ * - clerkId conecta ambos sistemas
+ */
+model User {
+  // PRIMARY KEY: Identificador único interno
+  id        String   @id @default(cuid())
+  
+  // CLERK INTEGRATION: ID del usuario en Clerk
+  clerkId   String   @unique
+  
+  // BASIC INFO: Información básica del usuario
+  email     String   @unique
+  firstName String?  // Opcional: puede no estar disponible
+  lastName  String?  // Opcional: puede no estar disponible
+  
+  // TIMESTAMPS: Auditoría automática
+  createdAt DateTime @default(now())    // Se asigna al crear
+  updatedAt DateTime @updatedAt         // Se actualiza automáticamente
+
+  // RELATIONS: Relaciones con otras entidades
+  orders Order[]  // Un usuario puede tener muchas órdenes
+}
+
+/**
+ * MODEL CATEGORY - Categorías de Productos con Jerarquía
+ * 
+ * PROPÓSITO:
+ * - Organizar productos por categorías jerárquicas
+ * - Facilitar navegación y filtrado multinivel
+ * - Soporte para estructura padre-hijo
+ * - SEO-friendly URLs con slugs
+ * 
+ * BUSINESS RULES:
+ * - Nombre único (no duplicados)
+ * - Slug único generado automáticamente
+ * - No se puede eliminar si tiene productos o subcategorías
+ * - Prevenir referencias circulares en jerarquía
+ * - Máximo 5 niveles de profundidad recomendado
+ * 
+ * HIERARCHY PATTERN:
+ * - Self-referencing relationship (parentId -> id)
+ * - Permite múltiples niveles de anidación
+ * - Queries optimizadas con índices apropiados
+ */
+model Category {
+  // PRIMARY KEY
+  id          String   @id @default(cuid())
+  
+  // BUSINESS DATA
+  name        String   @db.VarChar(100)  // Nombre de la categoría (máx 100 chars)
+  slug        String   @unique @db.VarChar(120)  // URL-friendly identifier
+  description String?  @db.Text          // Descripción opcional (texto largo)
+  image       String?  @db.VarChar(500)  // URL de imagen opcional
+  
+  // HIERARCHY SUPPORT
+  parentId    String?  @map("parent_id") // FK a categoría padre (opcional)
+  
+  // STATUS AND ORDERING
+  isActive    Boolean  @default(true) @map("is_active")  // Estado activo/inactivo
+  sortOrder   Int      @default(0) @map("sort_order")    // Orden de visualización
+  
+  // TIMESTAMPS
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  
+  // RELATIONS
+  // Self-referencing hierarchy relationship
+  parent      Category?  @relation("CategoryHierarchy", fields: [parentId], references: [id], onDelete: SetNull)
+  children    Category[] @relation("CategoryHierarchy")
+  
+  // Products in this category
+  products    Product[]  // Una categoría puede tener muchos productos
+  
+  // INDEXES for performance optimization
+  @@index([parentId])                    // Fast parent lookups
+  @@index([slug])                        // Fast slug lookups (already unique)
+  @@index([isActive, sortOrder])         // Fast active category sorting
+  @@index([name])                        // Fast name searches
+  @@map("categories")                    // Custom table name
+}
+
+/**
+ * MODEL PRODUCT - Productos del E-commerce
+ * 
+ * PROPÓSITO:
+ * - Catálogo de productos disponibles
+ * - Información para mostrar al usuario
+ * - Control de inventario básico
+ * 
+ * BUSINESS RULES:
+ * - Debe pertenecer a una categoría
+ * - Stock no puede ser negativo
+ * - Precio debe ser positivo
+ */
+model Product {
+  // PRIMARY KEY
+  id          String @id @default(cuid())
+  
+  // PRODUCT INFO
+  name        String              // Nombre del producto
+  description String @db.Text     // Descripción larga (TEXT en MySQL)
+  price       Float               // Precio en la moneda base
+  stock       Int    @default(0)  // Cantidad disponible
+  imageUrl    String?             // URL de imagen (opcional)
+
+  // FOREIGN KEY: Relación con Category
+  categoryId String
+  category   Category @relation(fields: [categoryId], references: [id])
+
+  // RELATIONS
+  orderItems OrderItem[] // Productos pueden estar en múltiples órdenes
+
+  // TIMESTAMPS
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+/**
+ * MODEL ORDER - Órdenes de Compra
+ * 
+ * PROPÓSITO:
+ * - Registrar compras de usuarios
+ * - Tracking de estado de órdenes
+ * - Historial de transacciones
+ * 
+ * BUSINESS RULES:
+ * - Debe pertenecer a un usuario
+ * - Total calculado desde items
+ * - Estados: PENDING, COMPLETED, CANCELED
+ */
+model Order {
+  // PRIMARY KEY
+  id        String   @id @default(cuid())
+  
+  // FOREIGN KEY: Usuario que hizo la orden
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  
+  // ORDER DATA
+  total     Float                    // Total de la orden
+  status    String   @default("PENDING") // Estado: PENDING, COMPLETED, CANCELED
+  
+  // TIMESTAMPS
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // RELATIONS
+  items     OrderItem[] // Una orden puede tener múltiples items
+}
+
+/**
+ * MODEL ORDER_ITEM - Items de una Orden
+ * 
+ * PROPÓSITO:
+ * - Tabla de unión entre Order y Product
+ * - Almacenar cantidad y precio al momento de compra
+ * - Historial inmutable de transacciones
+ * 
+ * BUSINESS RULES:
+ * - Un producto solo puede aparecer una vez por orden
+ * - Precio se congela al momento de compra
+ * - Cantidad debe ser positiva
+ * 
+ * PATRÓN: Snapshot Pattern
+ * - Guardar precio al momento de compra
+ * - No afectado por cambios futuros de precio
+ */
+model OrderItem {
+  // PRIMARY KEY
+  id        String  @id @default(cuid())
+  
+  // ITEM DATA
+  quantity  Int     // Cantidad comprada
+  price     Float   // Precio al momento de compra (snapshot)
+
+  // FOREIGN KEYS: Relaciones many-to-many
+  orderId   String
+  order     Order   @relation(fields: [orderId], references: [id])
+
+  productId String
+  product   Product @relation(fields: [productId], references: [id])
+
+  // CONSTRAINT: Un producto solo una vez por orden
+  @@unique([orderId, productId])
+}
+
+/**
+ * CONCEPTOS CLAVE PARA ENTREVISTAS:
+ * 
+ * 1. PRISMA SCHEMA LANGUAGE:
+ *    - Declarativo vs imperativo
+ *    - Type-safe database access
+ *    - Auto-generated client
+ *    - Migration system
+ * 
+ * 2. DATABASE DESIGN PATTERNS:
+ *    - Primary keys con CUID
+ *    - Foreign key relationships
+ *    - Unique constraints
+ *    - Composite unique constraints
+ * 
+ * 3. BUSINESS LOGIC IN SCHEMA:
+ *    - Default values
+ *    - Optional vs required fields
+ *    - Data types appropriate for use case
+ * 
+ * 4. RELATIONSHIPS:
+ *    - One-to-many (User -> Orders)
+ *    - Many-to-many (Orders <-> Products via OrderItem)
+ *    - Foreign key constraints
+ * 
+ * 5. TIMESTAMPS PATTERN:
+ *    - createdAt with @default(now())
+ *    - updatedAt with @updatedAt
+ *    - Automatic audit trail
+ * 
+ * 6. DATA INTEGRITY:
+ *    - Unique constraints
+ *    - Foreign key relationships
+ *    - Default values
+ *    - Optional vs required fields
+ * 
+ * 7. SCALABILITY CONSIDERATIONS:
+ *    - CUID vs UUID vs auto-increment
+ *    - Text vs VARCHAR for descriptions
+ *    - Price as Float vs Decimal
+ *    - Indexing strategies (implicit with @unique)
+ */
