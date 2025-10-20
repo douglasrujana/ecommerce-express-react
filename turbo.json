@@ -13,6 +13,5 @@
       "dependsOn": ["build"]
     },
     "lint": {}
-  },
-  "globalDependencies": ["**/.env.*local"]
+  }
 }

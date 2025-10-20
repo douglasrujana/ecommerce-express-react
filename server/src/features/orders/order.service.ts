@@ -3,7 +3,7 @@
  */
 
 import { PrismaClient } from '@prisma/client';
-import { CreateOrderDto, OrderResponseDto, OrderQueryDto, OrderStatsDto } from './order.types.js';
+import { CreateOrderDto, OrderResponseDto, OrderQueryDto, OrderStatsDto } from './order.types';
 
 const prisma = new PrismaClient();
 

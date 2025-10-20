@@ -44,6 +44,8 @@ interface CategoryListProps {
   onEditCategory?: (category: Category) => void;
   onViewCategory?: (category: Category) => void;
   className?: string;
+  // Opcional: recibir datos del hook para evitar múltiples llamadas
+  categoriesData?: ReturnType<typeof useCategories>;
 }
 
 // ============================================================================
@@ -55,11 +57,18 @@ export function CategoryList({
   onEditCategory,
   onViewCategory,
   className,
+  categoriesData,
 }: CategoryListProps) {
   // ============================================================================
   // STATE & HOOKS
   // ============================================================================
 
+  // Siempre llamar al hook (regla de React)
+  const localHook = useCategories({ autoFetch: false });
+  
+  // Usar datos proporcionados o el hook local
+  const hookData = categoriesData || localHook;
+  
   const {
     categories,
     total,
@@ -69,7 +78,7 @@ export function CategoryList({
     setFilters,
     deleteCategory,
     updateCategory,
-  } = useCategories();
+  } = hookData;
 
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [searchQuery, setSearchQuery] = useState('');

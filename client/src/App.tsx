@@ -23,13 +23,14 @@
 import React, { Suspense } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { CartProvider } from './context/CartProvider';
-import { ClerkProvider } from '@clerk/clerk-react';
-import { DevAuthProvider, RedirectToSignIn as DevRedirectToSignIn } from './components/auth/DevAuthProvider';
-import { SignedIn, SignedOut } from './components/auth/UnifiedAuth';
+import { AuthProvider } from './context/AuthContext';
+import { ToastProvider } from './components/ui/Toast';
+import { ProtectedRoute } from './components/auth/ProtectedRoute';
 
 // Layout Components
-import Navbar from './components/layout/Navbar';
-import Footer from './components/layout/Footer';
+import { AdminLayout } from './layouts/AdminLayout';
+import { PublicLayout } from './layouts/PublicLayout';
+import { AccountLayout } from './layouts/AccountLayout';
 import LoadingSpinner from './components/ui/LoadingSpinner';
 import ErrorBoundary from './components/ui/ErrorBoundary';
 
@@ -39,69 +40,29 @@ const ProductDetailPage = React.lazy(() => import('./pages/ProductDetailPage'));
 const CartPage = React.lazy(() => import('./pages/CartPage'));
 const CheckoutPage = React.lazy(() => import('./pages/CheckoutPage'));
 const ProfilePage = React.lazy(() => import('./pages/ProfilePage'));
-const SignInPage = React.lazy(() => import('./pages/SignInPage'));
+const LoginPage = React.lazy(() => import('./pages/LoginPage'));
 const SignUpPage = React.lazy(() => import('./pages/SignUpPage'));
 
-// Admin Pages (Future)
+// Admin Pages
 const AdminDashboard = React.lazy(() => import('./pages/admin/AdminDashboard'));
+const AdminUsers = React.lazy(() => import('./pages/admin/AdminUsers'));
 const AdminProducts = React.lazy(() => import('./pages/admin/AdminProducts'));
 const AdminOrders = React.lazy(() => import('./pages/admin/AdminOrders'));
 
 // Category Management
 const CategoriesPage = React.lazy(() => import('./pages/CategoriesPage'));
 
-/**
- * ENVIRONMENT CONFIGURATION
- * 
- * Configuración de Clerk para autenticación
- */
-const clerkPubKey = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY;
-const isDevelopment = import.meta.env.VITE_NODE_ENV === 'development';
+// Account Pages (Customer Dashboard)
+const AccountDashboard = React.lazy(() => import('./pages/account/AccountDashboard'));
+const AccountOrders = React.lazy(() => import('./pages/account/AccountOrders'));
+const AccountAddresses = React.lazy(() => import('./pages/account/AccountAddresses'));
+const AccountPaymentMethods = React.lazy(() => import('./pages/account/AccountPaymentMethods'));
+const AccountReturns = React.lazy(() => import('./pages/account/AccountReturns'));
+const AccountInvoices = React.lazy(() => import('./pages/account/AccountInvoices'));
+const AccountWishlist = React.lazy(() => import('./pages/account/AccountWishlist'));
+const AccountSettings = React.lazy(() => import('./pages/account/AccountSettings'));
 
-// Verificar si tenemos una clave válida de Clerk
-const hasValidClerkKey = clerkPubKey && 
-  clerkPubKey !== 'pk_test_demo_key_for_development' && 
-  clerkPubKey !== 'pk_test_your_clerk_key_here' &&
-  clerkPubKey.startsWith('pk_');
 
-// En producción, requerir clave válida
-if (!hasValidClerkKey && !isDevelopment) {
-  throw new Error('Missing valid Clerk Publishable Key');
-}
-
-/**
- * PROTECTED ROUTE COMPONENT
- * 
- * HOC para proteger rutas que requieren autenticación
- * Aplica Security by Default principle
- */
-const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  return (
-    <>
-      <SignedIn>
-        {children}
-      </SignedIn>
-      <SignedOut>
-        <DevRedirectToSignIn />
-      </SignedOut>
-    </>
-  );
-};
-
-/**
- * ADMIN ROUTE COMPONENT
- * 
- * HOC para proteger rutas de administrador
- * TODO: Implementar verificación de roles
- */
-const AdminRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  return (
-    <ProtectedRoute>
-      {/* TODO: Add role-based access control */}
-      {children}
-    </ProtectedRoute>
-  );
-};
 
 /**
  * LOADING FALLBACK COMPONENT
@@ -124,140 +85,82 @@ const PageLoadingFallback: React.FC = () => (
  * - ErrorBoundary: Manejo de errores a nivel aplicación
  */
 function App() {
-  // Usar Clerk si tenemos clave válida, sino usar proveedor de desarrollo
-  const AuthProvider = hasValidClerkKey ? ClerkProvider : DevAuthProvider;
-  const authProps = hasValidClerkKey ? { publishableKey: clerkPubKey } : {};
-
   return (
     <ErrorBoundary>
-      <AuthProvider {...authProps}>
-        <CartProvider>
-          <Router>
-            <div className="App min-h-screen flex flex-col">
-              {/* 
-                LAYOUT STRUCTURE
-                
-                Estructura consistente en toda la aplicación:
-                - Navbar: Navegación principal y estado del carrito
-                - Main: Contenido principal con routing
-                - Footer: Información adicional y enlaces
-              */}
-              
-              {/* Navigation Bar - Always visible */}
-              <Navbar />
-              
-              {/* Main Content Area */}
-              <main className="flex-1">
-                <Suspense fallback={<PageLoadingFallback />}>
-                  <Routes>
-                    {/* 
-                      PUBLIC ROUTES
-                      
-                      Rutas accesibles sin autenticación
-                    */}
-                    <Route 
-                      path="/" 
-                      element={<HomePage />} 
-                    />
-                    
-                    <Route 
-                      path="/products/:id" 
-                      element={<ProductDetailPage />} 
-                    />
-                    
-                    <Route 
-                      path="/cart" 
-                      element={<CartPage />} 
-                    />
-                    
-                    {/* 
-                      AUTHENTICATION ROUTES
-                      
-                      Rutas para login y registro
-                    */}
-                    <Route 
-                      path="/sign-in" 
-                      element={<SignInPage />} 
-                    />
-                    
-                    <Route 
-                      path="/sign-up" 
-                      element={<SignUpPage />} 
-                    />
-                    
-                    {/* 
-                      PROTECTED ROUTES
-                      
-                      Rutas que requieren autenticación
-                    */}
-                    <Route 
-                      path="/checkout" 
-                      element={
-                        <ProtectedRoute>
-                          <CheckoutPage />
-                        </ProtectedRoute>
-                      } 
-                    />
-                    
-                    <Route 
-                      path="/profile" 
-                      element={
-                        <ProtectedRoute>
-                          <ProfilePage />
-                        </ProtectedRoute>
-                      } 
-                    />
-                    
-                    <Route 
-                      path="/orders" 
-                      element={
-                        <ProtectedRoute>
-                          <ProfilePage />
-                        </ProtectedRoute>
-                      } 
-                    />
-                    
-                    {/* 
-                      ADMIN ROUTES
-                      
-                      Rutas exclusivas para administradores
-                      TODO: Implementar verificación de roles
-                    */}
-                    <Route 
-                      path="/admin" 
-                      element={
-                        <AdminRoute>
-                          <AdminDashboard />
-                        </AdminRoute>
-                      } 
-                    />
-                    
-                    <Route 
-                      path="/admin/products" 
-                      element={
-                        <AdminRoute>
-                          <AdminProducts />
-                        </AdminRoute>
-                      } 
-                    />
-                    
-                    <Route 
-                      path="/admin/orders" 
-                      element={
-                        <AdminRoute>
-                          <AdminOrders />
-                        </AdminRoute>
-                      } 
-                    />
-                    
-                    <Route 
-                      path="/admin/categories" 
-                      element={
-                        <AdminRoute>
-                          <CategoriesPage />
-                        </AdminRoute>
-                      } 
-                    />
+      <Router>
+        <AuthProvider>
+          <ToastProvider>
+            <CartProvider>
+              <Suspense fallback={<PageLoadingFallback />}>
+                <Routes>
+                {/* PUBLIC ROUTES - Using PublicLayout */}
+                <Route element={<PublicLayout />}>
+                  <Route path="/" element={<HomePage />} />
+                  <Route path="/products/:id" element={<ProductDetailPage />} />
+                  <Route path="/cart" element={<CartPage />} />
+                  <Route path="/login" element={<LoginPage />} />
+                  <Route path="/sign-up" element={<SignUpPage />} />
+                  
+                  <Route
+                    path="/checkout"
+                    element={
+                      <ProtectedRoute>
+                        <CheckoutPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/profile"
+                    element={
+                      <ProtectedRoute>
+                        <ProfilePage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/orders"
+                    element={
+                      <ProtectedRoute>
+                        <ProfilePage />
+                      </ProtectedRoute>
+                    }
+                  />
+                </Route>
+
+                {/* ACCOUNT ROUTES - Customer Dashboard */}
+                <Route
+                  path="/account"
+                  element={
+                    <ProtectedRoute>
+                      <AccountLayout />
+                    </ProtectedRoute>
+                  }
+                >
+                  <Route index element={<AccountDashboard />} />
+                  <Route path="orders" element={<AccountOrders />} />
+                  <Route path="addresses" element={<AccountAddresses />} />
+                  <Route path="payment-methods" element={<AccountPaymentMethods />} />
+                  <Route path="returns" element={<AccountReturns />} />
+                  <Route path="invoices" element={<AccountInvoices />} />
+                  <Route path="wishlist" element={<AccountWishlist />} />
+                  <Route path="settings" element={<AccountSettings />} />
+                </Route>
+
+                {/* ADMIN ROUTES - Using AdminLayout */}
+                <Route
+                  path="/admin"
+                  element={
+                    <ProtectedRoute requireRole="admin">
+                      <AdminLayout />
+                    </ProtectedRoute>
+                  }
+                >
+                  <Route index element={<AdminDashboard />} />
+                  <Route path="users" element={<AdminUsers />} />
+                  <Route path="products" element={<AdminProducts />} />
+                  <Route path="orders" element={<AdminOrders />} />
+                  <Route path="categories" element={<CategoriesPage />} />
+                </Route>
                     
                     {/* 
                       CATCH-ALL ROUTES
@@ -291,16 +194,12 @@ function App() {
                       path="*" 
                       element={<Navigate to="/404" replace />} 
                     />
-                  </Routes>
-                </Suspense>
-              </main>
-              
-              {/* Footer - Always visible */}
-              <Footer />
-            </div>
-          </Router>
-        </CartProvider>
-      </AuthProvider>
+              </Routes>
+            </Suspense>
+            </CartProvider>
+          </ToastProvider>
+        </AuthProvider>
+      </Router>
     </ErrorBoundary>
   );
 }

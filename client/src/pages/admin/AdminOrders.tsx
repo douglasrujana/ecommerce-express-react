@@ -1,25 +1,22 @@
 /**
- * ADMIN ORDERS - Gestión de Órdenes
+ * ADMIN ORDERS - Gestión de Pedidos (Placeholder)
  */
 
-import React from 'react';
+import { Card } from '../../components/ui';
 
-const AdminOrders: React.FC = () => {
+export default function AdminOrders() {
   return (
-    <div className="min-h-screen bg-gray-50 p-6">
-      <div className="max-w-7xl mx-auto">
-        <h1 className="text-3xl font-bold text-gray-900 mb-8">
-          Gestión de Órdenes
-        </h1>
-        
-        <div className="bg-white rounded-lg shadow p-6">
-          <p className="text-gray-500 text-center">
-            Gestión de órdenes en desarrollo
-          </p>
-        </div>
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-bold text-gray-900">Pedidos</h1>
+        <p className="text-gray-600 mt-1">Gestión de pedidos de clientes</p>
       </div>
+
+      <Card>
+        <div className="text-center py-12">
+          <p className="text-gray-500">Página en construcción...</p>
+        </div>
+      </Card>
     </div>
   );
-};
-
-export default AdminOrders;
+}

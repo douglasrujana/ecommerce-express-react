@@ -152,5 +152,3 @@ function getIconColor(type: ToastOptions['type']) {
       return 'text-gray-500';
   }
 }
-</content>
-</file>

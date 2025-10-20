@@ -6,7 +6,7 @@
  */
 
 import { Request, Response, NextFunction } from 'express';
-import { authMiddleware, adminOnly, authUtils } from '../../middlewares/auth.middleware.js';
+import { authenticate, requireAdmin } from '../auth/auth.middleware.js';
 
 // ============================================================================
 // RATE LIMITING
@@ -27,8 +27,8 @@ import {
  * Middleware de autenticación para rutas administrativas de categorías
  */
 export const requireCategoryAdmin = [
-  authMiddleware,
-  adminOnly,
+  authenticate,
+  requireAdmin,
   (req: Request, res: Response, next: NextFunction): void => {
     // Log de auditoría para operaciones administrativas
     console.log(`[CATEGORY_ADMIN] ${req.method} ${req.path} - User: ${req.user?.email} (${req.user?.id})`);
@@ -82,11 +82,10 @@ export const canModifyCategory = (req: Request, categoryId?: string): boolean =>
   if (!req.user) return false;
   
   // Los admins pueden modificar cualquier categoría
-  if (authUtils.isAdmin(req)) return true;
+  if (req.user.role === 'admin') return true;
   
-  // Aquí se pueden agregar reglas específicas de negocio
-  // Por ejemplo, usuarios pueden modificar solo sus propias categorías
-  // return req.user.id === category.createdBy;
+  // Los moderadores también pueden modificar categorías
+  if (req.user.role === 'moderator') return true;
   
   return false;
 };
@@ -95,7 +94,8 @@ export const canModifyCategory = (req: Request, categoryId?: string): boolean =>
  * Verificar si el usuario puede ver categorías inactivas
  */
 export const canViewInactiveCategories = (req: Request): boolean => {
-  return authUtils.isAdmin(req);
+  if (!req.user) return false;
+  return req.user.role === 'admin' || req.user.role === 'moderator';
 };
 
 /**

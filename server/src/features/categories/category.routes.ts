@@ -279,9 +279,9 @@ export { adminRouter as categoryAdminRoutes };
 // Router principal que combina ambos (para compatibilidad)
 const mainRouter = Router();
 mainRouter.use('/', publicRouter);
-mainRouter.use('/admin', adminRouter);
 
 export default mainRouter;
+export { adminRouter };
 
 /**
  * CONCEPTOS CLAVE IMPLEMENTADOS:

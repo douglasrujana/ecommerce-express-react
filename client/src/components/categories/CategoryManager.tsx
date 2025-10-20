@@ -52,12 +52,14 @@ export function CategoryManager({ className }: CategoryManagerProps) {
   // HOOKS
   // ============================================================================
 
+  const categoriesHook = useCategories();
+  
   const {
     createCategory,
     updateCategory,
     deleteCategory,
     loading,
-  } = useCategories();
+  } = categoriesHook;
 
   // Mock move category function - should be implemented in the hook
   const handleMoveCategory = async (data: MoveCategoryData) => {
@@ -198,47 +200,47 @@ export function CategoryManager({ className }: CategoryManagerProps) {
         </div>
       </div>
 
-      {/* Stats Dashboard */}
-      <div className="container mx-auto px-4 mb-8">
+      {/* Stats Dashboard - Temporalmente deshabilitado para evitar múltiples peticiones */}
+      {/* <div className="container mx-auto px-4 mb-8">
         <CategoryStats />
-      </div>
+      </div> */}
 
       {/* Main Content */}
       <div className="container mx-auto px-4 pb-8">
-        <AnimatePresence mode="wait">
-          {viewMode === 'list' ? (
-            <motion.div
-              key="list"
-              initial={{ opacity: 0, x: -20 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: 20 }}
-              transition={{ duration: 0.3 }}
-            >
-              <CategoryList
-                onCreateCategory={handleCreateCategory}
-                onEditCategory={handleEditCategory}
-                onViewCategory={handleViewCategory}
-              />
-            </motion.div>
-          ) : (
-            <motion.div
-              key="tree"
-              initial={{ opacity: 0, x: 20 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: -20 }}
-              transition={{ duration: 0.3 }}
-            >
-              <CategoryTreeView
-                onCreateCategory={handleCreateCategory}
-                onEditCategory={handleEditCategory}
-                onViewCategory={handleViewCategory}
-                onMoveCategory={handleMoveCategory}
-                onToggleStatus={updateCategory}
-                onDeleteCategory={handleDeleteCategory}
-              />
-            </motion.div>
-          )}
-        </AnimatePresence>
+        {/* Renderizar solo el modo activo para evitar múltiples peticiones */}
+        {viewMode === 'list' && (
+          <motion.div
+            key="list"
+            initial={{ opacity: 0, x: -20 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.3 }}
+          >
+            <CategoryList
+              onCreateCategory={handleCreateCategory}
+              onEditCategory={handleEditCategory}
+              onViewCategory={handleViewCategory}
+              categoriesData={categoriesHook}
+            />
+          </motion.div>
+        )}
+        
+        {viewMode === 'tree' && (
+          <motion.div
+            key="tree"
+            initial={{ opacity: 0, x: 20 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.3 }}
+          >
+            <CategoryTreeView
+              onCreateCategory={handleCreateCategory}
+              onEditCategory={handleEditCategory}
+              onViewCategory={handleViewCategory}
+              onMoveCategory={handleMoveCategory}
+              onToggleStatus={updateCategory}
+              onDeleteCategory={handleDeleteCategory}
+            />
+          </motion.div>
+        )}
       </div>
 
       {/* Category Form/Details Modal */}

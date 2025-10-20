@@ -24,12 +24,12 @@
 
 import express from 'express';
 import cors from 'cors';
-import { errorHandler } from './middlewares/error.handler';
+import { errorHandler } from './middlewares/error.handler.js';
 
 // Importar rutas de features
-import productRoutes from './features/products/product.routes';
-import categoryRoutes from './features/categories/category.routes';
-import orderRoutes from './features/orders/order.routes';
+import productRoutes from './features/products/product.routes.js';
+import categoryRoutes from './features/categories/category.routes.js';
+import orderRoutes from './features/orders/order.routes.js';
 
 // Crear instancia de Express
 const app = express();
@@ -173,9 +173,21 @@ app.get('/api/health', (req, res) => {
  * /api/users/* -> userRoutes (futuro)
  * /api/orders/* -> orderRoutes (futuro)
  */
+// Auth routes
+import authRoutes from './features/auth/auth.routes.js';
+app.use('/api/auth', authRoutes);
+
+// User routes
+import userRoutes from './features/users/user.routes.js';
+app.use('/api/users', userRoutes);
+
 app.use('/api/products', productRoutes);
 app.use('/api/categories', categoryRoutes);
 app.use('/api/orders', orderRoutes);
+
+// Admin routes for categories
+import { adminRouter as categoryAdminRoutes } from './features/categories/category.routes.js';
+app.use('/api/admin/categories', categoryAdminRoutes);
 
 /**
  * ERROR HANDLING MIDDLEWARE

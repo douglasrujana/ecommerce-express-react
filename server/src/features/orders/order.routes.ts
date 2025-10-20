@@ -20,15 +20,15 @@
  */
 
 import { Router } from 'express';
-import { OrderController } from './order.controller.js';
-import { validateRequest } from '../../middlewares/validate.middleware.js';
-import { authMiddleware } from '../../middlewares/auth.middleware.js';
+import { OrderController } from './order.controller';
+import { validateRequest } from '../../middlewares/validate.middleware';
+import { authMiddleware } from '../../middlewares/auth.middleware';
 import { 
   createOrderSchema, 
   updateOrderStatusSchema, 
   orderIdSchema,
   orderQuerySchema 
-} from './order.validation.js';
+} from './order.validation';
 
 /**
  * ROUTER CONFIGURATION

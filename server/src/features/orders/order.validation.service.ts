@@ -9,7 +9,7 @@
  */
 
 import { z } from 'zod';
-import { OrderStatus, PaymentStatus } from './order.types.js';
+import { OrderStatus, PaymentStatus } from './order.types';
 
 export interface ValidationResult {
   isValid: boolean;

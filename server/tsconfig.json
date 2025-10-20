@@ -6,7 +6,7 @@
       "@shared/*": ["shared/*"]
     },
     "outDir": "dist",
-    // Servidor: configuración compatible con tsx
+    // Servidor: configuración ES Modules
     "module": "ESNext",
     "moduleResolution": "bundler",
     "target": "esnext",

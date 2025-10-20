@@ -23,16 +23,16 @@
  */
 
 import express from 'express';
-import { OrderService } from './order.service.js';
-import { OrderValidationService } from './order.validation.service.js';
-import { OrderEventPublisher } from './order.events.js';
-import { LRUCache } from '../../shared/algorithms/LRUCache.js';
+import { OrderService } from './order.service';
+import { OrderValidationService } from './order.validation.service';
+import { OrderEventPublisher } from './order.events';
+import { LRUCache } from '../../shared/algorithms/LRUCache';
 import { 
   CreateOrderDto, 
   UpdateOrderStatusDto, 
   OrderQueryDto,
   BulkUpdateOrdersDto 
-} from './order.types.js';
+} from './order.types';
 
 type Request = express.Request;
 type Response = express.Response;

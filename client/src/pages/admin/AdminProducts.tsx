@@ -1,25 +1,22 @@
 /**
- * ADMIN PRODUCTS - Gestión de Productos
+ * ADMIN PRODUCTS - Gestión de Productos (Placeholder)
  */
 
-import React from 'react';
+import { Card } from '../../components/ui';
 
-const AdminProducts: React.FC = () => {
+export default function AdminProducts() {
   return (
-    <div className="min-h-screen bg-gray-50 p-6">
-      <div className="max-w-7xl mx-auto">
-        <h1 className="text-3xl font-bold text-gray-900 mb-8">
-          Gestión de Productos
-        </h1>
-        
-        <div className="bg-white rounded-lg shadow p-6">
-          <p className="text-gray-500 text-center">
-            Gestión de productos en desarrollo
-          </p>
-        </div>
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-bold text-gray-900">Productos</h1>
+        <p className="text-gray-600 mt-1">Gestión de productos del catálogo</p>
       </div>
+
+      <Card>
+        <div className="text-center py-12">
+          <p className="text-gray-500">Página en construcción...</p>
+        </div>
+      </Card>
     </div>
   );
-};
-
-export default AdminProducts;
+}

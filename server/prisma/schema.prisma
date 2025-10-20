@@ -74,20 +74,36 @@ model User {
   // PRIMARY KEY: Identificador único interno
   id        String   @id @default(cuid())
   
-  // CLERK INTEGRATION: ID del usuario en Clerk
-  clerkId   String   @unique
+  // AUTHENTICATION: Puede usar Clerk o JWT
+  clerkId   String?  @unique @map("clerk_id")  // Opcional: solo si usa Clerk
+  password  String?  // Opcional: solo si usa JWT
   
   // BASIC INFO: Información básica del usuario
   email     String   @unique
-  firstName String?  // Opcional: puede no estar disponible
-  lastName  String?  // Opcional: puede no estar disponible
+  name      String?  // Nombre completo
+  firstName String?  @map("first_name")  // Opcional: puede no estar disponible
+  lastName  String?  @map("last_name")   // Opcional: puede no estar disponible
+  
+  // AUTHORIZATION: Roles y permisos
+  role      String   @default("user")  // user, admin, moderator
+  permissions String @default("[]") @db.Text  // JSON array de permisos
+  
+  // STATUS: Estado de la cuenta
+  isActive       Boolean  @default(true) @map("is_active")
+  emailVerified  Boolean  @default(false) @map("email_verified")
+  lastLoginAt    DateTime? @map("last_login_at")
   
   // TIMESTAMPS: Auditoría automática
-  createdAt DateTime @default(now())    // Se asigna al crear
-  updatedAt DateTime @updatedAt         // Se actualiza automáticamente
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
 
   // RELATIONS: Relaciones con otras entidades
   orders Order[]  // Un usuario puede tener muchas órdenes
+  
+  // INDEXES
+  @@index([email])
+  @@index([role])
+  @@map("users")
 }
 
 /**

@@ -18,8 +18,25 @@
  * - Flexible: Diferentes formas de iniciar (HTTP, HTTPS, cluster)
  */
 
-import app from './src/app';
-import { config } from './src/config/index';
+import app from './src/app.js';
+import { config } from './src/config/index.js';
+import { syncAuthModels } from './src/features/auth/models/index.js';
+
+/**
+ * INICIALIZAR MODELOS DE BASE DE DATOS
+ */
+async function initializeDatabase() {
+  try {
+    await syncAuthModels();
+    console.log('✅ Database models initialized');
+  } catch (error) {
+    console.error('❌ Failed to initialize database:', error);
+    process.exit(1);
+  }
+}
+
+// Inicializar base de datos antes de iniciar el servidor
+await initializeDatabase();
 
 /**
  * INICIAR SERVIDOR HTTP
@@ -61,6 +78,11 @@ const server = app.listen(config.port, '0.0.0.0', () => {
     console.log(`   GET  /api/categories/:id`);
     console.log(`   POST /api/products (admin)`);
     console.log(`   POST /api/categories (admin)`);
+    console.log(`   GET  /api/orders`);
+    console.log(`   POST /api/orders`);
+    console.log(`   GET  /api/orders/:id`);
+    console.log(`   PATCH /api/orders/:id/status`);
+    console.log(`   DELETE /api/orders/:id`);
   }
 });
 

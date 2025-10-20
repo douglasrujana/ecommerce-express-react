@@ -4,7 +4,7 @@
   "description": "E-commerce platform with Express backend and React frontend",
   "private": true,
   "scripts": {
-    "dev": "turbo dev --parallel",
+    "dev": "turbo run dev --filter=client --filter=server --filter=shared --parallel --no-cache --continue",
     "build": "pnpm -r build",
     "test": "pnpm -r test",
     "lint": "pnpm -r lint",

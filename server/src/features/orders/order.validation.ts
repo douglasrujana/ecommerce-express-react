@@ -3,7 +3,7 @@
  */
 
 import { z } from 'zod';
-import { OrderStatus, PaymentStatus } from './order.types.js';
+import { OrderStatus, PaymentStatus } from './order.types';
 
 /**
  * ORDER ITEM SCHEMA

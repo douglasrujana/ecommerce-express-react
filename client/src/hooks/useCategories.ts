@@ -287,10 +287,11 @@ export function useCategories(options: UseCategoriesOptions = {}): UseCategories
 
   // Auto-fetch on mount and filter changes
   useEffect(() => {
-    if (autoFetch && (isStale || categories.length === 0)) {
+    if (autoFetch) {
       fetchCategories();
     }
-  }, [autoFetch, fetchCategories, isStale, categories.length]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoFetch, JSON.stringify(filters)]);
 
   // ============================================================================
   // RETURN
@@ -370,7 +371,8 @@ export function useCategoryHierarchy() {
 
   useEffect(() => {
     fetchHierarchy();
-  }, [fetchHierarchy]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   return {
     hierarchy,
@@ -413,7 +415,8 @@ export function useCategory(id: string) {
 
   useEffect(() => {
     fetchCategory();
-  }, [fetchCategory]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id]);
 
   return {
     category,
